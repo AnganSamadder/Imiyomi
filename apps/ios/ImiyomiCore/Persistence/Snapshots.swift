@@ -807,6 +807,7 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
     public let currentLevel: Int?
     public let radicalProgress: DashboardItemProgress
     public let kanjiProgress: DashboardItemProgress
+    public private(set) var requiredKanji: Int?
     public let vocabularyProgress: DashboardItemProgress
     public let srsStageCounts: SRSStageCounts
     public let reviewsCompletedToday: Int
@@ -836,9 +837,15 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
         assignments: [AssignmentSnapshot],
         dailyReviewCounts: [Date: Int],
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        hiddenSubjectIDs: Set<Int> = [],
+        expectedKanjiIDs: Set<Int>? = nil
     ) {
-        let visibleAssignments = assignments.filter { !$0.hidden }
+        var excludedIDs = hiddenSubjectIDs
+        let visibleAssignments = assignments.filter {
+            if $0.hidden { excludedIDs.insert($0.subjectID) }
+            return !$0.hidden
+        }
         let assignmentsBySubjectID = Dictionary(
             visibleAssignments.map { ($0.subjectID, $0) },
             uniquingKeysWith: { existing, _ in existing }
@@ -852,13 +859,17 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
             return DashboardItemProgress(passed: passed, total: subjects.count)
         }
 
+        let kanji = CurrentLevelKanji(
+            level: currentLevel, subjects: currentLevelSubjects, assignments: assignmentsBySubjectID,
+            excludedIDs: excludedIDs, expectedIDs: expectedKanjiIDs, now: now
+        )
         let today = calendar.startOfDay(for: now)
         let previousDay = calendar.date(byAdding: .day, value: -1, to: today)
 
         self.init(
             currentLevel: currentLevel,
             radicalProgress: progress(for: SubjectType.radical.rawValue),
-            kanjiProgress: progress(for: SubjectType.kanji.rawValue),
+            kanjiProgress: DashboardItemProgress(passed: kanji.progress.completed, total: kanji.progress.total),
             vocabularyProgress: progress(for: SubjectType.vocabulary.rawValue),
             srsStageCounts: SRSStageCounts(
                 apprentice: visibleAssignments.count { (1...4).contains($0.srsStage) },
@@ -870,6 +881,7 @@ public struct DashboardProgressSnapshot: Sendable, Hashable {
             reviewsCompletedToday: dailyReviewCounts[today, default: 0],
             reviewsCompletedPreviousDay: previousDay.map { dailyReviewCounts[$0, default: 0] } ?? 0
         )
+        requiredKanji = kanji.required
     }
 
     public static let empty = DashboardProgressSnapshot(

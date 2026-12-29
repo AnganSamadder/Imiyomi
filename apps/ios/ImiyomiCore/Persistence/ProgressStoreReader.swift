@@ -16,18 +16,19 @@ actor ProgressStoreReader {
     }
 
     func fetch(
-        reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date
+        reviewStatistics: [ReviewStatisticData], lastSyncDate: Date?, now: Date,
+        catalog: LevelKanjiCatalog? = nil
     ) throws -> ProgressSnapshot {
         try Task.checkCancellation()
         // Construct here, on this actor, rather than transferring the UI write context.
         let context = ModelContext(container)
         context.autosaveEnabled = false
         let user = try context.fetch(FetchDescriptor<PersistentUser>()).first
-        let visibleSubjects = SubjectAccess(user?.toDomain()).visibleSubjects
-        // SubjectSnapshot omits hiddenAt. Preserve this independent signal for
-        // practice without removing historical subjects from Progress totals.
+        let access = SubjectAccess(user?.toDomain())
+        // SubjectSnapshot omits hiddenAt. Keep it for practice and the level
+        // forecast without removing historical subjects from Progress totals.
         var hiddenSubjectIDs = Set<Int>()
-        let subjects = try context.fetch(visibleSubjects).map { subject in
+        let subjects = try context.fetch(access.visibleSubjects).map { subject in
             try Task.checkCancellation()
             if subject.hiddenAt != nil { hiddenSubjectIDs.insert(subject.id) }
             return SubjectSnapshot(from: subject)
@@ -41,7 +42,14 @@ actor ProgressStoreReader {
             currentLevel: user?.level, accountStartedAt: user?.startedAt,
             subjects: subjects, assignments: assignments, retainedReviewActivity: activity,
             reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now,
-            hiddenSubjectIDs: hiddenSubjectIDs
+            levelAccess: user.map {
+                LevelUpForecast.Access(
+                    maximumLevel: access.maximumLevel, isOnVacation: $0.currentVacationStartedAt != nil,
+                    paidThrough: $0.periodEndsAt
+                )
+            },
+            hiddenSubjectIDs: hiddenSubjectIDs,
+            expectedKanjiIDs: catalog?.ids(for: user?.id, level: user?.level)
         )
         try Task.checkCancellation()
         return snapshot

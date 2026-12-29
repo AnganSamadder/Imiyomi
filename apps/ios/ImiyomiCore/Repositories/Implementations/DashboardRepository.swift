@@ -4,14 +4,17 @@ import Foundation
 public final class DashboardRepository: DashboardRepositoryProtocol {
     private let summaryRepository: SummaryRepositoryProtocol
     private let persistenceManager: PersistenceManager
+    private let preferencesManager: PreferencesManager?
 
     public init(
         summaryRepository: SummaryRepositoryProtocol,
-        persistenceManager: PersistenceManager
+        persistenceManager: PersistenceManager,
+        preferencesManager: PreferencesManager? = nil
     ) {
         ProductionDependencyConstructionAudit.preconditionProductionMode(.dashboardRepository)
         self.summaryRepository = summaryRepository
         self.persistenceManager = persistenceManager
+        self.preferencesManager = preferencesManager
     }
 
     public func fetchDashboardSummary() async throws -> Summary {
@@ -26,8 +29,18 @@ public final class DashboardRepository: DashboardRepositoryProtocol {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         let previousDay = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let currentLevel = persistenceManager.fetchUser()?.level
-        let subjects = currentLevel.map { persistenceManager.fetchSubjectSnapshots(level: $0) } ?? []
+        let user = persistenceManager.fetchUser()
+        let currentLevel = user?.level
+        let expectedKanjiIDs: Set<Int>? = persistenceManager.levelKanjiCatalog.flatMap { coverage in
+            guard coverage.syncDate == preferencesManager?.lastSyncDate else { return nil }
+            return coverage.catalog.ids(for: user?.id, level: currentLevel)
+        }
+        let rows = currentLevel.map { persistenceManager.fetchSubjectRows(level: $0) } ?? []
+        var hiddenSubjectIDs = Set<Int>()
+        let subjects = rows.map { subject in
+            if subject.hiddenAt != nil { hiddenSubjectIDs.insert(subject.id) }
+            return SubjectSnapshot(from: subject)
+        }
         let assignments = persistenceManager.fetchAssignmentSnapshots()
         let retainedActivity = try persistenceManager.fetchRetainedReviewActivityChecked()
         var dailyReviewCounts: [Date: Int] = [:]
@@ -43,7 +56,9 @@ public final class DashboardRepository: DashboardRepositoryProtocol {
             assignments: assignments,
             dailyReviewCounts: dailyReviewCounts,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            hiddenSubjectIDs: hiddenSubjectIDs,
+            expectedKanjiIDs: expectedKanjiIDs
         )
     }
 }

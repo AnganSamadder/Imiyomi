@@ -55,6 +55,7 @@ let coreTestSources: [String] = [
     "ModelsTests/AssignmentReviewForecastTests.swift",
     "ModelsTests/AssignmentTests.swift",
     "ModelsTests/DashboardForecastTests.swift",
+    "ModelsTests/LevelUpForecastTests.swift",
     "ModelsTests/ProgressSnapshotTests.swift",
     "ModelsTests/PronunciationAudioSelectorTests.swift",
     "ModelsTests/ResourceEnvelopeTests.swift",

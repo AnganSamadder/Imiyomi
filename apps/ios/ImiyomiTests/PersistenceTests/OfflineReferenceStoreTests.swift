@@ -296,8 +296,13 @@ extension OfflineReferenceStoreTests {
         XCTAssertThrowsError(try store.authority.begin(credentialScope: scope)) {
             XCTAssertEqual($0 as? OfflineReferenceError, .busy)
         }
+        let prepared = try await store.preparePublication(
+            attempt: attempt, evidence: evidence, subjects: [subject(1)],
+            sourceStartedAt: now, completedAt: now
+        )
         try store.authority.observeAccess(
             OfflineReferenceAccess(user: user(maximumLevel: 2), observedAt: now), attempt: attempt)
+        await expectFailure(.evidenceChanged) { try await store.publish(prepared) }
         await expectFailure(.evidenceChanged) {
             try await store.publish(
                 attempt: attempt, evidence: evidence, subjects: [self.subject(1)],

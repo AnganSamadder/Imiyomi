@@ -292,6 +292,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
     public let accountStartedAt: Date?
     public let currentLevel: Int?
     public let levels: [ProgressLevelSummary]
+    public let levelUpForecast: LevelUpForecast?
+    private let hiddenKanjiIDs: Set<Int>
     public let subjects: [SubjectSnapshot]
     public let assignments: [AssignmentSnapshot]
     public let srsStages: [Int: ProgressTypeCounts]
@@ -324,7 +326,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         reviewStatistics: [ReviewStatisticData],
         lastSyncDate: Date?,
         now: Date,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        levelAccess: LevelUpForecast.Access? = nil
     ) {
         self.init(
             currentLevel: currentLevel,
@@ -343,7 +346,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
             reviewStatistics: reviewStatistics,
             lastSyncDate: lastSyncDate,
             now: now,
-            calendar: calendar
+            calendar: calendar,
+            levelAccess: levelAccess
         )
     }
 
@@ -359,9 +363,15 @@ public struct ProgressSnapshot: Sendable, Hashable {
         now: Date,
         calendar: Calendar = .current,
         activityCoverage: ProgressActivityCoverage = .retainedLocalHistory,
-        hiddenSubjectIDs: Set<Int> = []
+        levelAccess: LevelUpForecast.Access? = nil,
+        hiddenSubjectIDs: Set<Int> = [],
+        expectedKanjiIDs: Set<Int>? = nil
     ) {
-        let visibleAssignments = assignments.filter { !$0.hidden }
+        var excludedIDs = hiddenSubjectIDs
+        let visibleAssignments = assignments.filter {
+            if $0.hidden { excludedIDs.insert($0.subjectID) }
+            return !$0.hidden
+        }
         let subjectsByID = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
         let assignmentsBySubjectID = Dictionary(
             visibleAssignments.map { ($0.subjectID, $0) },
@@ -378,6 +388,8 @@ public struct ProgressSnapshot: Sendable, Hashable {
         self.activityCoverage = activityCoverage
 
         let highestLevel = max(currentLevel ?? 1, subjects.map(\.level).max() ?? 1)
+        var forecast: LevelUpForecast?
+        var hiddenKanji = Set<Int>()
         levels = (1...highestLevel).map { level in
             let levelSubjects = subjects.filter { $0.level == level }
             func count(_ object: String) -> ProgressItemCount {
@@ -387,13 +399,31 @@ public struct ProgressSnapshot: Sendable, Hashable {
                     total: matching.count
                 )
             }
+            let kanjiCount: ProgressItemCount
+            if level == currentLevel, level <= 60 {
+                let kanji = CurrentLevelKanji(
+                    level: level, subjects: levelSubjects, assignments: assignmentsBySubjectID,
+                    excludedIDs: excludedIDs, expectedIDs: expectedKanjiIDs, now: now
+                )
+                kanjiCount = kanji.progress
+                hiddenKanji = kanji.hiddenIDs
+                forecast = LevelUpForecast(
+                    level: level, kanji: kanji, subjects: subjectsByID,
+                    assignments: assignmentsBySubjectID, excludedIDs: excludedIDs,
+                    access: levelAccess, lastSyncDate: lastSyncDate, now: now
+                )
+            } else {
+                kanjiCount = count(SubjectType.kanji.rawValue)
+            }
             return ProgressLevelSummary(
                 level: level,
                 radicals: count(SubjectType.radical.rawValue),
-                kanji: count(SubjectType.kanji.rawValue),
+                kanji: kanjiCount,
                 vocabulary: count(SubjectType.vocabulary.rawValue)
             )
         }
+        levelUpForecast = forecast
+        hiddenKanjiIDs = hiddenKanji
 
         var stages: [Int: ProgressTypeCounts] = [:]
         for stage in 1...9 {
@@ -443,7 +473,7 @@ public struct ProgressSnapshot: Sendable, Hashable {
                 subjectsByID[statistic.subjectID].map {
                     ProgressSubjectItem(
                         subject: $0, statistic: statistic,
-                        assignment: hiddenSubjectIDs.contains($0.id) ? nil : assignmentsBySubjectID[$0.id]
+                        assignment: excludedIDs.contains($0.id) ? nil : assignmentsBySubjectID[$0.id]
                     )
                 }
             }
@@ -508,7 +538,9 @@ public struct ProgressSnapshot: Sendable, Hashable {
             if assignment.startedAt != nil { return 1 }
             return assignment.unlockedAt == nil ? -1 : 0
         }
-        let levelSubjects = subjects.filter { $0.level == level }.sorted { lhs, rhs in
+        let levelSubjects = subjects.filter {
+            $0.level == level && (level != currentLevel || !hiddenKanjiIDs.contains($0.id))
+        }.sorted { lhs, rhs in
             let left = masteryRank(lhs)
             let right = masteryRank(rhs)
             return left == right ? lhs.id < rhs.id : left > right

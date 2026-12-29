@@ -35,12 +35,31 @@ public actor OfflineReferenceStore {
         attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
         sourceStartedAt: Date, completedAt: Date
     ) throws -> OfflineReferenceReceipt {
-        Self.publicationLock.lock()
-        defer { Self.publicationLock.unlock() }
         try Task.checkCancellation()
-        let previous = try authority.previousPayloadFilename(for: attempt)
         guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
-        let projected = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
+        let prepared = try preparePublication(
+            attempt: attempt, evidence: evidence, subjects: subjects,
+            sourceStartedAt: sourceStartedAt, completedAt: completedAt
+        )
+        try publish(prepared)
+        return prepared.receipt
+    }
+
+    // Keep the validated payload private until all live sync writes succeed.
+    // Indices refer to the original traversal, never the sorted, text-only copy.
+    struct PreparedPublication: Sendable {
+        fileprivate let attempt: OfflineReferenceAttempt
+        fileprivate let receipt: OfflineReferenceReceipt
+        fileprivate let bytes: Data
+        let currentKanjiIndices: [Int]
+    }
+
+    func preparePublication(
+        attempt: OfflineReferenceAttempt, evidence: OfflineReferenceEvidence, subjects: [SubjectData],
+        sourceStartedAt: Date, completedAt: Date
+    ) throws -> PreparedPublication {
+        try Task.checkCancellation()
+        let (projected, indices) = try OfflineReferenceGeneration.project(subjects, access: evidence.access)
         guard !projected.isEmpty else { throw OfflineReferenceError.invalidSubjects }
         let generation = OfflineReferenceGeneration(
             version: 1, generationID: UUID(), credentialScope: attempt.credentialScope,
@@ -57,12 +76,23 @@ public actor OfflineReferenceStore {
         try receipt.validate(scope: attempt.credentialScope, userHash: nil, at: completedAt)
         try generation.validate(receipt: receipt)
         try Task.checkCancellation()
+        // The attempt can be revoked while the complete catalog is encoded.
+        guard try authority.evidence(for: attempt) == evidence else { throw OfflineReferenceError.evidenceChanged }
+        return PreparedPublication(attempt: attempt, receipt: receipt, bytes: bytes, currentKanjiIndices: indices)
+    }
+
+    func publish(_ prepared: PreparedPublication) throws {
+        Self.publicationLock.lock()
+        defer { Self.publicationLock.unlock() }
+        try Task.checkCancellation()
+        let (attempt, receipt, bytes) = (prepared.attempt, prepared.receipt, prepared.bytes)
+        let previous = try authority.previousPayloadFilename(for: attempt)
+        guard try authority.evidence(for: attempt) == receipt.evidence else { throw OfflineReferenceError.evidenceChanged }
         try files.write(receipt.filename, data: bytes)
         guard try files.read(receipt.filename) == bytes else { throw OfflineReferenceError.storageVerificationFailed }
         try Task.checkCancellation()
         try authority.publish(receipt, attempt: attempt)
         pruneSupersededPayloads(keeping: Set([receipt.filename, previous].compactMap { $0 }))
-        return receipt
     }
 
     public func open(

@@ -97,7 +97,7 @@ public actor SyncManager {
 
     private func syncSubjectValues(
         updatedAfter: Date?, progress: ((SyncProgress) -> Void)?
-    ) async throws -> [SubjectData] {
+    ) async throws -> (subjects: [SubjectData], matchesFullCount: Bool) {
         let state = await SubjectPageWriteState()
         try await MainActor.run {
             try Self.check(isCurrentAccount)
@@ -105,7 +105,7 @@ public actor SyncManager {
         }
         do {
             let isFullSync = updatedAfter == nil
-            let subjects = try await api.getAllSubjects(updatedAfter: updatedAfter) { [self] pageSubjects, count in
+            let subjects = try await api.subjectCollection(updatedAfter: updatedAfter) { [self] pageSubjects, count in
                 await MainActor.run {
                     guard state.error == nil else { return }
                     do {
@@ -168,6 +168,7 @@ public actor SyncManager {
         do {
             let lastSyncDate = try await MainActor.run {
                 try Self.check(isCurrentAccount)
+                persistence.levelKanjiCatalog = nil
                 progress?(.starting)
                 return preferences.lastSyncDate
             }
@@ -204,14 +205,15 @@ public actor SyncManager {
             }
             try await syncAssignments(updatedAfter: lastSyncDate, progress: progress)
 
+            let catalog: LevelKanjiCatalog?
             if let offlineReference, let referenceAttempt, let initialEvidence {
                 // A complete reference traversal is independent of the live
                 // watermark. Later traversals never rewrite full SwiftData pages.
-                let source: [SubjectData]
+                let source: (subjects: [SubjectData], matchesFullCount: Bool)
                 if lastSyncDate == nil {
                     source = liveSource
                 } else {
-                    source = try await api.getAllSubjects()
+                    source = try await api.subjectCollection()
                     try await MainActor.run { try Self.check(isCurrentAccount) }
                 }
                 mayRestoreAfterContentFailure = false
@@ -226,15 +228,43 @@ public actor SyncManager {
                 }
                 mayRestoreAfterContentFailure = true
                 try await MainActor.run { try Self.check(isCurrentAccount) }
-                try await offlineReference.store.publish(
-                    attempt: referenceAttempt, evidence: initialEvidence, subjects: source,
+                // An incremental retry cannot recover unchanged rows missing
+                // from the first traversal. Keep both publication and watermark
+                // behind this check, after revalidating account access and resets.
+                guard source.matchesFullCount else { throw OfflineReferenceError.invalidSubjects }
+                let prepared = try await offlineReference.store.preparePublication(
+                    attempt: referenceAttempt, evidence: initialEvidence, subjects: source.subjects,
                     sourceStartedAt: sourceStartedAt, completedAt: offlineReference.now()
                 )
+                let kanji = prepared.currentKanjiIndices.map { source.subjects[$0] }
+                try await MainActor.run {
+                    try Self.check(isCurrentAccount)
+                    if lastSyncDate != nil, !kanji.isEmpty {
+                        try persistence.insertMissingLevelKanji(
+                            kanji, access: initialEvidence.access, now: offlineReference.now()
+                        )
+                        try Self.check(isCurrentAccount)
+                    }
+                }
+                try await offlineReference.store.publish(prepared)
+                catalog = LevelKanjiCatalog(
+                    accountID: user.id, level: user.level, ids: Set(kanji.map(\.id))
+                )
+            } else {
+                // Without reference publication there is no separate ID validation.
+                if lastSyncDate == nil {
+                    guard liveSource.matchesFullCount,
+                          Set(liveSource.subjects.map(\.id)).count == liveSource.subjects.count
+                    else { throw OfflineReferenceError.invalidSubjects }
+                }
+                catalog = nil
             }
 
             try await MainActor.run {
                 try Self.check(isCurrentAccount)
-                preferences.lastSyncDate = Date()
+                let completedAt = Date()
+                preferences.lastSyncDate = completedAt
+                persistence.levelKanjiCatalog = catalog.map { (completedAt, $0) }
                 progress?(.completed)
             }
         } catch {

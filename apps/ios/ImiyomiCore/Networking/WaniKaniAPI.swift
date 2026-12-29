@@ -67,6 +67,23 @@ public final class WaniKaniAPI {
         subjectIDs: [Int]? = nil,
         onPageFetched: ((_ pageSubjects: [SubjectData], _ totalFetched: Int) async -> Void)? = nil
     ) async throws -> [SubjectData] {
+        try await subjectCollection(
+            types: types, levels: levels, updatedAfter: updatedAfter, subjectIDs: subjectIDs,
+            onPageFetched: onPageFetched
+        ).subjects
+    }
+
+    // Count consistency is necessary but not sufficient. The reference
+    // projection also rejects duplicate IDs before a roster can be used.
+    func subjectCollection(
+        types: [SubjectType]? = nil,
+        levels: [Int]? = nil,
+        updatedAfter: Date? = nil,
+        subjectIDs: [Int]? = nil,
+        onPageFetched: ((_ pageSubjects: [SubjectData], _ totalFetched: Int) async -> Void)? = nil
+    ) async throws -> (subjects: [SubjectData], matchesFullCount: Bool) {
+        var expectedCount: Int?
+        var matchesFullCount = types == nil && levels == nil && updatedAfter == nil && subjectIDs == nil
         var allSubjects: [SubjectData] = []
         var nextURL: String? = nil
         var isFirstRequest = true
@@ -113,6 +130,8 @@ public final class WaniKaniAPI {
 
             let envelope: CollectionEnvelope<SubjectData> = try await networkClient.request(currentEndpoint)
             try Task.checkCancellation()
+            if let expectedCount, expectedCount != envelope.totalCount { matchesFullCount = false }
+            expectedCount = envelope.totalCount
             allSubjects.append(contentsOf: envelope.data)
             if let onPageFetched {
                 await onPageFetched(envelope.data, allSubjects.count)
@@ -121,7 +140,7 @@ public final class WaniKaniAPI {
             nextURL = envelope.pages.nextURL
         }
 
-        return allSubjects
+        return (allSubjects, matchesFullCount && expectedCount == allSubjects.count)
     }
 
     private func officialReadNextEndpoint(_ urlString: String, path: String) throws -> Endpoint {

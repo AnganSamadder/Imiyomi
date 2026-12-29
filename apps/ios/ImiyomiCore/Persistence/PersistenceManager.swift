@@ -199,6 +199,7 @@ extension SubjectAccess {
 
 @MainActor
 public final class PersistenceManager: AccountPersistenceReadbackVerifying {
+    var levelKanjiCatalog: (syncDate: Date, catalog: LevelKanjiCatalog)?
     public let container: ModelContainer
     public let context: ModelContext
     private let saveChanges: @MainActor (ModelContext) throws -> Void
@@ -277,6 +278,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
 
     /// Removes all account-derived data before another API token can be used.
     public func clearAccountData() throws {
+        levelKanjiCatalog = nil
         try context.delete(model: PersistentReviewSession.self)
         try context.delete(model: PersistentReviewMutation.self)
         try context.delete(model: PersistentCompanionQueueItem.self)
@@ -457,6 +459,37 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         try? insertSubjectsOrThrow(subjects)
     }
 
+    /// Older watermarks may precede a complete catalog. Only fill gaps from the
+    /// validated current level. Existing rows, even hidden or moved ones, win.
+    func insertMissingLevelKanji(_ kanji: [SubjectData], access: OfflineReferenceAccess, now: Date) throws {
+        guard !context.hasChanges else { throw ReviewAnswerPersistenceError.dirtyPersistenceContext }
+        let ids = kanji.map(\.id)
+        var rows = FetchDescriptor(predicate: #Predicate<PersistentSubject> { ids.contains($0.id) })
+        rows.propertiesToFetch = [\.id]
+        let present = Set(try context.fetch(rows).map(\.id))
+        guard present.count < ids.count else { return }
+
+        let users = try context.fetch(FetchDescriptor<PersistentUser>())
+        guard users.count == 1, let user = users.first?.toDomain(),
+              try OfflineReferenceAccess(user: user, observedAt: now) == access,
+              SubjectAccess(user, now: now).allows(access.level) else {
+            throw OfflineReferenceError.evidenceChanged
+        }
+        var hidden = FetchDescriptor(predicate: #Predicate<PersistentAssignment> {
+            $0.hidden == true && ids.contains($0.subjectID)
+        })
+        hidden.propertiesToFetch = [\.subjectID]
+        let excluded = Set(try context.fetch(hidden).map(\.subjectID))
+        let missing = kanji.filter {
+            guard case .kanji(let data) = $0.data, data.level == access.level, data.hiddenAt == nil else {
+                return false
+            }
+            return !present.contains($0.id) && !excluded.contains($0.id)
+        }
+        try Task.checkCancellation()
+        try insertSubjectsOrThrow(missing)
+    }
+
     /// Inserts a subject page in a clean context, committing nonempty input once.
     ///
     /// - Throws: `ReviewAnswerPersistenceError.dirtyPersistenceContext`, including
@@ -619,6 +652,10 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     }
 
     public func fetchSubjectSnapshots(level: Int? = nil) -> [SubjectSnapshot] {
+        fetchSubjectRows(level: level).map { SubjectSnapshot(from: $0) }
+    }
+
+    func fetchSubjectRows(level: Int?) -> [PersistentSubject] {
         let access = subjectAccess
         let descriptor: FetchDescriptor<PersistentSubject>
         if let level {
@@ -627,7 +664,7 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
         } else {
             descriptor = access.visibleSubjects
         }
-        return ((try? context.fetch(descriptor)) ?? []).map { SubjectSnapshot(from: $0) }
+        return (try? context.fetch(descriptor)) ?? []
     }
 
     /// Navigation needs identities, not mnemonics, audio, or example payloads.
@@ -644,8 +681,14 @@ public final class PersistenceManager: AccountPersistenceReadbackVerifying {
     ) async throws -> ProgressSnapshot {
         let reader = ProgressStoreReader(container: container, historyFetcher: retainedReviewActivityFetcher)
         let access = subjectAccess
-        let snapshot = try await reader.fetch(reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now)
-        guard access == subjectAccess else { throw SubjectRepositoryError.accountChanged }
+        let coverage = levelKanjiCatalog
+        let snapshot = try await reader.fetch(
+            reviewStatistics: reviewStatistics, lastSyncDate: lastSyncDate, now: now,
+            catalog: coverage?.syncDate == lastSyncDate ? coverage?.catalog : nil
+        )
+        guard access == subjectAccess, coverage?.syncDate == levelKanjiCatalog?.syncDate else {
+            throw SubjectRepositoryError.accountChanged
+        }
         return snapshot
     }
 

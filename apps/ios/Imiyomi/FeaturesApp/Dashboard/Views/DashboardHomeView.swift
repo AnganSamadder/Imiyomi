@@ -870,8 +870,7 @@ struct DashboardHomeView: View {
                 identifier: "dashboard-level-vocabulary"
             )
 
-            let requiredKanji = Int(ceil(Double(progress.kanjiProgress.total) * 0.9))
-            if requiredKanji > 0 {
+            if let requiredKanji = progress.requiredKanji {
                 Label(
                     "\(min(progress.kanjiProgress.passed, requiredKanji)) of \(requiredKanji) kanji needed for level up",
                     systemImage: "arrow.up.circle.fill"
@@ -879,12 +878,10 @@ struct DashboardHomeView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(WKColor.success)
                 .accessibilityIdentifier("dashboard-level-up-progress")
-            } else if progress.radicalProgress.total == 0 && progress.vocabularyProgress.total == 0 {
-                Text("Current-level subjects will appear after synchronization")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
-            } else {
-                Text("No kanji in the current-level data")
+            } else if progress.kanjiProgress.total == 0 {
+                Text(progress.radicalProgress.total == 0 && progress.vocabularyProgress.total == 0
+                    ? "Current-level subjects will appear after synchronization"
+                    : "No kanji in the current-level data")
                     .font(.footnote)
                     .foregroundStyle(AppTheme.secondaryText(for: colorScheme))
             }

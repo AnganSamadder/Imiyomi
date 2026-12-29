@@ -854,7 +854,8 @@ struct AppContainer: AppContainerProtocol {
     private var dashboardRepository: DashboardRepositoryProtocol {
         DashboardRepository(
             summaryRepository: summaryRepository,
-            persistenceManager: persistenceManager
+            persistenceManager: persistenceManager,
+            preferencesManager: PreferencesManager()
         )
     }
 
@@ -1600,6 +1601,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
     var accountProjection: UITestFixtureAccountProjectionStore? = nil
     var studyCalendar: Calendar = .current
     var assignmentSummaryStudyDate: Date? = nil
+    var retainedActivityProbe: HermeticProgressRetainedActivityProbe? = nil
 
     func fetchDashboardSummary() async throws -> Summary {
         try await recoveryState?.beforeRequest()
@@ -1678,6 +1680,7 @@ struct UITestDashboardRepository: DashboardRepositoryProtocol {
 
     func fetchDashboardProgress(now: Date) async throws -> DashboardProgressSnapshot {
         try await recoveryState?.beforeRequest()
+        if let level = retainedActivityProbe?.verifiedDashboardLevel(now: now) { return level }
         if let accountProjection {
             let account = try await accountProjection.snapshot()
             let calendar = studyCalendar
@@ -2305,7 +2308,8 @@ struct UITestDashboardAppContainer:
                         FixtureAccountScenario.criticalItems.rawValue,
                         FixtureAccountScenario.reviewPreviewMixed.rawValue,
                         FixtureAccountScenario.newUserFirstLessons.rawValue].contains(studyProfile?.accountKind ?? ""))
-                    ? clock.date : nil
+                    ? clock.date : nil,
+                retainedActivityProbe: retainedActivityProbe
             ),
             lessonRepository: makeFixtureLessonSessionRepository(),
             extraStudyRepository: makeFixtureExtraStudyRepository(),
@@ -2469,9 +2473,16 @@ struct UITestDashboardAppContainer:
         } else {
             studyStreakHistoryCoverage = .productionUnavailable
         }
+        let levelAccess: LevelUpForecast.Access?
+        if case .current(let grant) = currentSettingsEntitlementSourceState() {
+            levelAccess = .init(maximumLevel: grant.maxLevelGranted)
+        } else {
+            levelAccess = nil
+        }
         let baseRepository = UITestProgressRepository(
                 scenario: progressScenario,
                 fixtureScenario: fixtureScenario,
+                levelAccess: levelAccess,
                 now: clock.date,
                 subjects: browserSubjects,
                 assignments: dashboardAssignments,
@@ -4284,6 +4295,7 @@ private final class FixtureFailOnceProgressWidgetConfigurationStore:
 private actor UITestProgressRepository: ProgressRepositoryProtocol {
     let scenario: UITestScenario
     let fixtureScenario: FixtureAccountScenario
+    let levelAccess: LevelUpForecast.Access?
     let now: Date
     let subjects: [SubjectSnapshot]
     let assignments: [AssignmentSnapshot]
@@ -4301,6 +4313,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     init(
         scenario: UITestScenario,
         fixtureScenario: FixtureAccountScenario,
+        levelAccess: LevelUpForecast.Access?,
         now: Date,
         subjects: [SubjectSnapshot],
         assignments: [AssignmentSnapshot],
@@ -4316,6 +4329,7 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
     ) {
         self.scenario = scenario
         self.fixtureScenario = fixtureScenario
+        self.levelAccess = levelAccess
         self.now = now
         self.subjects = subjects
         self.assignments = assignments
@@ -4344,7 +4358,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 accountStartedAt: nil,
                 subjects: value.account.subjects, assignments: value.account.assignments,
                 reviews: value.account.reviews, reviewStatistics: value.statistics ?? [],
-                lastSyncDate: value.account.lastFullSyncDate, now: now, calendar: calendar
+                lastSyncDate: value.account.lastFullSyncDate, now: now, calendar: calendar,
+                levelAccess: levelAccess
             )
         }
         if fixtureScenario == .newUser, let accountProjection {
@@ -4354,7 +4369,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                 accountStartedAt: now.addingTimeInterval(-3_600),
                 subjects: account.subjects, assignments: account.assignments,
                 reviews: account.reviews, reviewStatistics: [],
-                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
+                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar,
+                levelAccess: levelAccess
             )
         }
         if fixtureScenario == .newUserFirstLessons || fixtureScenario == .reviewPreviewMixed,
@@ -4366,7 +4382,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
                     ? now.addingTimeInterval(-86_400) : now,
                 subjects: account.subjects, assignments: account.assignments,
                 reviews: account.reviews, reviewStatistics: [],
-                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar
+                lastSyncDate: account.lastFullSyncDate, now: now, calendar: calendar,
+                levelAccess: levelAccess
             )
         }
         if let emptyProjection = emptyProjectionIfNeeded() { return emptyProjection }
@@ -4487,7 +4504,8 @@ private actor UITestProgressRepository: ProgressRepositoryProtocol {
             lastSyncDate: account?.lastFullSyncDate ?? (!usesWorkloadAccount && fetchCount > 1
                 ? effectiveNow : effectiveNow.addingTimeInterval(-300)),
             now: effectiveNow,
-            calendar: activityProfile?.calendar ?? calendar
+            calendar: activityProfile?.calendar ?? calendar,
+            levelAccess: levelAccess
         )
     }
 

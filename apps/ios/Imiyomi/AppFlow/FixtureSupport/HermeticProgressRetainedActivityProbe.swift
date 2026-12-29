@@ -15,6 +15,7 @@ enum HermeticProgressRetainedActivityProbe: String, Sendable {
     case emptyLocalHistory
     case refreshReadFailsOnce
     case midnightBoundary
+    case completeLevelKanji
 
     static func resolve(
         arguments: [String], fixtureScenario: FixtureAccountScenario,
@@ -45,6 +46,7 @@ enum HermeticProgressRetainedActivityProbe: String, Sendable {
     }
 
     func snapshot(now: Date, fetchCount: Int) throws -> ProgressSnapshot {
+        if self == .completeLevelKanji { return levelOneSnapshot(now: now) }
         if self == .refreshReadFailsOnce && fetchCount == 2 {
             throw RetainedReviewActivityReadError.missingCompletionDate
         }
@@ -93,6 +95,42 @@ enum HermeticProgressRetainedActivityProbe: String, Sendable {
             subjects: subjects, assignments: [], retainedReviewActivity: events,
             reviewStatistics: [], lastSyncDate: now.addingTimeInterval(-300),
             now: now, calendar: calendar
+        )
+    }
+
+    private static let levelOneKanjiIDs = Set(970001...970018)
+
+    func verifiedDashboardLevel(now: Date) -> DashboardProgressSnapshot? {
+        guard self == .completeLevelKanji else { return nil }
+        let level = levelOneSnapshot(now: now)
+        return DashboardProgressSnapshot(
+            currentLevel: level.currentLevel, currentLevelSubjects: level.subjects,
+            assignments: level.assignments, dailyReviewCounts: [:], now: now, calendar: calendar,
+            expectedKanjiIDs: Self.levelOneKanjiIDs
+        )
+    }
+
+    // Isolated display probe. No changes to the shared mixed review queue or its catalog.
+    private func levelOneSnapshot(now: Date) -> ProgressSnapshot {
+        let glyphs = Array("上下大工八入山口九一人力川七十三二女")
+        let subjects = glyphs.enumerated().map { index, glyph in
+            SubjectSnapshot(id: 970001 + index, object: "kanji", characters: String(glyph),
+                            slug: String(glyph), level: 1, meanings: [], readings: [])
+        }
+        let assignments = subjects.enumerated().map { index, item in
+            AssignmentSnapshot(
+                id: 980001 + index, subjectID: item.id, subjectType: .kanji,
+                srsStage: index < 16 ? 5 : 1,
+                availableAt: index == 16 ? now : now.addingTimeInterval(3_600),
+                unlockedAt: now.addingTimeInterval(-7 * 86_400),
+                startedAt: now.addingTimeInterval(-6 * 86_400),
+                passedAt: index < 16 ? now.addingTimeInterval(-86_400) : nil, burnedAt: nil, hidden: false
+            )
+        }
+        return ProgressSnapshot(
+            currentLevel: 1, accountStartedAt: nil, subjects: subjects, assignments: assignments,
+            retainedReviewActivity: [], reviewStatistics: [], lastSyncDate: now, now: now,
+            calendar: calendar, levelAccess: .init(maximumLevel: 3), expectedKanjiIDs: Self.levelOneKanjiIDs
         )
     }
 }
