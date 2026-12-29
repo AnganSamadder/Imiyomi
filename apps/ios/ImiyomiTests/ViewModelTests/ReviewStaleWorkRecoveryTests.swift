@@ -288,6 +288,53 @@ final class ReviewStaleWorkRecoveryTests: XCTestCase {
         XCTAssertEqual(repository.submitReviewCalls.count, 1)
     }
 
+    func test_uncertainOfflineAnswerWithInconsistentHistoryStillReservesOnlyItsInterval() async throws {
+        let source = MockReviewSessionRepository()
+        let held = assignment(stage: 4)
+        source.mockAssignments = [held]
+        let first = makeSUT(source)
+        await first.load()
+        for index in 0..<2 {
+            first.userAnswer = first.prompt?.questionType == .meaning ? "Study" : "がく"
+            await first.submitCurrentAnswer()
+            if index == 0 { await first.next() }
+        }
+        let answer = try OfflineReviewCompletion(
+            expected: XCTUnwrap(source.reviewSessionSnapshot), pending: XCTUnwrap(source.pendingReviews[held.id]),
+            assignmentRevision: held.availableAt, replayOwnerID: "synthetic"
+        ).transitioning(to: .unconfirmed)
+        XCTAssertTrue(answer.canCheckUnconfirmedReview())
+        let bytes = try JSONEncoder().encode(answer)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        var attempts = try XCTUnwrap(json["attempts"] as? [[String: Any]])
+        let index = try XCTUnwrap(attempts.indices.first)
+        attempts[index]["endingSRSStage"] = 5
+        json["attempts"] = attempts
+        let uncertain = try JSONDecoder().decode(
+            OfflineReviewCompletion.self, from: JSONSerialization.data(withJSONObject: json)
+        )
+        XCTAssertFalse(uncertain.canCheckUnconfirmedReview())
+        let repository = MockReviewSessionRepository()
+        repository.offlineCompletions = OfflineReviewCompletion.savedWork(
+            [uncertain], ownerID: "synthetic", syncEnabled: true
+        )
+        repository.mockAssignments = [held, assignment(stage: 4, id: 43)]
+        let restored = makeSUT(repository)
+        await restored.load()
+        XCTAssertEqual(restored.currentSubject?.id, 430)
+        XCTAssertEqual(restored.remainingQuestionCount, 2)
+        XCTAssertFalse(restored.offersNewSessionForReleasedReviews)
+
+        try await repository.clearReviewSession()
+        repository.mockAssignments = [assignment(stage: 5)]
+        let replacement = makeSUT(repository)
+        await replacement.load()
+        XCTAssertEqual(replacement.currentSubject?.id, 420)
+        XCTAssertEqual(repository.offlineCompletions, [uncertain])
+        XCTAssertTrue(repository.submitReviewCalls.isEmpty)
+        XCTAssertTrue(repository.reviewMutations.isEmpty)
+    }
+
     func test_observedOutageSavesAnInProgressOnlineReviewWithoutSending() async throws {
         let repository = MockReviewSessionRepository()
         repository.mockAssignments = [assignment(stage: 4)]

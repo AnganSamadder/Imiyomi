@@ -25,7 +25,7 @@ public final class MockReviewRepository: ReviewRepositoryProtocol, @unchecked Se
     public var mockSubmission: ReviewSubmission?
     public var currentAssignment: Assignment?
     public var currentAssignments: [Int: Assignment] = [:]
-    public var onAssignmentLookup: (@MainActor (Int) throws -> Void)?
+    public var onAssignmentLookup: (@MainActor (Int) async throws -> Void)?
     public var submit: (@MainActor (Int) throws -> ReviewSubmission)?
     public var currentUser = User.mock()
     public var currentUserError: Error?

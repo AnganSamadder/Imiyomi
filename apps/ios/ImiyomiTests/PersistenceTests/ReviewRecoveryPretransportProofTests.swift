@@ -71,6 +71,7 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
             $0.id == "offline-review.\(waiting.id.uuidString)"
         })
         var legacyJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: legacyRecord.snapshotData) as? [String: Any])
+        legacyJSON.removeValue(forKey: "replayOwnerID")
         legacyJSON.removeValue(forKey: "savedSyncStatus")
         legacyJSON.removeValue(forKey: "assignmentRevision")
         let originalBytes = try JSONSerialization.data(withJSONObject: legacyJSON)
@@ -149,7 +150,7 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
                        now.addingTimeInterval(86_400))
     }
 
-    private func offlineReceipt(for completion: OfflineReviewCompletion) -> ReviewSubmission {
+    func offlineReceipt(for completion: OfflineReviewCompletion) -> ReviewSubmission {
         let review = Review(
             id: 0, object: "review", url: "", dataUpdatedAt: now,
             data: ReviewData(createdAt: completion.payload.createdAt, assignmentID: completion.payload.assignmentID,
@@ -393,25 +394,30 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
         XCTAssertEqual(remote.lastSubmittedCreatedAt, completion.payload.createdAt)
     }
 
-    private func backlogRepository(_ store: PersistenceManager, _ remote: MockReviewRepository) -> ReviewSessionRepository {
+    func backlogRepository(_ store: PersistenceManager, _ remote: MockReviewRepository) -> ReviewSessionRepository {
         ReviewSessionRepository(assignmentRepository: MockAssignmentRepository(),
             reviewRepository: remote, persistenceManager: store, now: { self.now.addingTimeInterval(30) },
             offlineStudyAvailability: .enabled)
     }
 
-    private func saveOfflineCompletion(in store: PersistenceManager, assignmentID: Int = 1) throws -> OfflineReviewCompletion {
+    func saveOfflineCompletion(in store: PersistenceManager, assignmentID: Int = 1) throws -> OfflineReviewCompletion {
         try store.saveUserOrThrow(.mock())
         let pending = pending(complete: true, assignmentID: assignmentID)
         let original = session(complete: true, assignmentID: assignmentID)
         let successor = try changing(original, fields: [
             "pendingCommitAssignmentID": NSNull(), "undo": NSNull(), "canUndo": false
         ])
-        try store.upsertPendingReview(pending)
-        try store.saveReviewSession(original)
-        return try store.finalizeOfflineReview(pending: pending, expected: original, successor: successor)
+        let answer = try OfflineReviewCompletion(expected: original, pending: pending)
+        try store.saveAssignmentsOrThrow([offlineAssignment(for: answer)])
+        try store.persistReviewAnswer(
+            pendingReview: pending, activeQueueUpserts: [], activeQueueDeletes: [],
+            sessionSnapshot: original, offlineStudyAvailability: .enabled
+        )
+        let feedback = try XCTUnwrap(store.fetchReviewSession())
+        return try store.finalizeOfflineReview(pending: pending, expected: feedback, successor: successor)
     }
 
-    private func offlineAssignment(
+    func offlineAssignment(
         for completion: OfflineReviewCompletion, due: Date? = nil, revision: Date? = nil, stage: Int? = nil,
         burnedAt: Date? = nil
     ) -> Assignment {
@@ -660,7 +666,7 @@ final class ReviewRecoveryPretransportProofTests: ReviewStorageTestCase {
     }
 }
 
-private extension ReviewRecoveryPretransportProofTests {
+extension ReviewRecoveryPretransportProofTests {
     var now: Date { Date(timeIntervalSince1970: 1_800_000_000) }
 
     func pending(complete: Bool, assignmentID: Int = 1) -> PendingReviewSnapshot {
